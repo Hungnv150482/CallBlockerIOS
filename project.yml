@@ -3,6 +3,8 @@ options:
   bundleIdPrefix: com.example
   deploymentTarget:
     iOS: "16.0"
+  # Vẽ ảnh đại diện app trước khi tạo project (cần macOS)
+  preGenCommand: swift scripts/make_icon.swift CallBlockerIOS/Assets.xcassets/AppIcon.appiconset/AppIcon.png
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -29,6 +31,7 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: CallBlocker
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     scheme: {}
 
   # Tiến trình chặn cuộc gọi (Call Directory Extension)
