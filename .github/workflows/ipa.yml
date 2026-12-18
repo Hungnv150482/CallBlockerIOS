@@ -1,0 +1,50 @@
+name: Build unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  ipa:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cài XcodeGen
+        run: |
+          if curl -fsSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip \
+             && unzip -q /tmp/xcodegen.zip -d /tmp/xg; then
+            XG=$(find /tmp/xg -type f -name xcodegen -perm -u+x | head -1)
+          fi
+          if [ -n "$XG" ]; then echo "$(dirname "$XG")" >> "$GITHUB_PATH"; else brew install xcodegen; fi
+
+      - name: Tạo project Xcode
+        run: xcodegen generate
+
+      - name: Build cho iPhone thật (không ký)
+        run: |
+          xcodebuild \
+            -project CallBlockerIOS.xcodeproj \
+            -scheme CallBlockerIOS \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Đóng gói CallBlockerIOS-unsigned.ipa
+        run: |
+          APP=build/Build/Products/Release-iphoneos/CallBlockerIOS.app
+          ls "$APP/PlugIns"   # phải có CallDirectoryExtension.appex
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry CallBlockerIOS-unsigned.ipa Payload
+          ls -lh CallBlockerIOS-unsigned.ipa
+
+      - name: Tải lên file .ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: CallBlockerIOS-unsigned-ipa
+          path: CallBlockerIOS-unsigned.ipa
